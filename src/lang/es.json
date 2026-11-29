@@ -795,5 +795,7 @@
  "GET COPY": "OBTENER COPIA",
  "Turn MELT off to get copies of it with pigment": "Apaga FUNDIR para obtener copias con pigmento",
  "When you tap a tattoo you now see how much pigment you have, how much melting it gives and what a copy costs in pigment.": "Al tocar un tatuaje ahora ves cuánto pigmento tienes, cuánto da al fundirlo y cuánto pigmento cuesta una copia.",
- "Your progress is stored on this phone. Turn on CLOUD SAVE to back it up and to continue on another device.": "Tu progreso se guarda en este móvil. Activa GUARDADO EN LA NUBE para respaldarlo y continuar en otro dispositivo."
+ "Your progress is stored on this phone. Turn on CLOUD SAVE to back it up and to continue on another device.": "Tu progreso se guarda en este móvil. Activa GUARDADO EN LA NUBE para respaldarlo y continuar en otro dispositivo.",
+ "UPDATE 0.7.9": "ACTUALIZACIÓN 0.7.9",
+ "MENDER heals less (3% of health instead of 5%), heals from several MENDERs no longer stack, and it never heals bosses: a group of them could heal faster than you could deal damage.": "MENDER cura menos (3% de la vida en vez de 5%), las curas de varios MENDER ya no se acumulan y nunca cura a los jefes: un grupo de ellos podía curar más rápido de lo que hacías daño."
 }

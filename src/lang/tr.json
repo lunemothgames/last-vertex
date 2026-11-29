@@ -795,5 +795,7 @@
  "GET COPY": "KOPYA AL",
  "Turn MELT off to get copies of it with pigment": "Pigmentle kopya almak için ERİT'i kapat",
  "When you tap a tattoo you now see how much pigment you have, how much melting it gives and what a copy costs in pigment.": "Bir dövmeye dokununca artık ne kadar pigmentin olduğunu, eritince ne kadar verdiğini ve bir kopyanın kaç pigment tuttuğunu görüyorsun.",
- "Your progress is stored on this phone. Turn on CLOUD SAVE to back it up and to continue on another device.": "İlerlemen bu telefonda saklanır. Yedeklemek ve başka bir cihazda devam etmek için BULUT KAYDI'nı aç."
+ "Your progress is stored on this phone. Turn on CLOUD SAVE to back it up and to continue on another device.": "İlerlemen bu telefonda saklanır. Yedeklemek ve başka bir cihazda devam etmek için BULUT KAYDI'nı aç.",
+ "UPDATE 0.7.9": "GÜNCELLEME 0.7.9",
+ "MENDER heals less (3% of health instead of 5%), heals from several MENDERs no longer stack, and it never heals bosses: a group of them could heal faster than you could deal damage.": "MENDER artık daha az iyileştiriyor (canın %5'i yerine %3'ü), birden fazla MENDER'ın iyileştirmesi üst üste binmiyor ve bossları hiç iyileştirmiyor: bir grup MENDER, verdiğin hasardan hızlı iyileştirebiliyordu."
 }

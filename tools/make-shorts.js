@@ -18,6 +18,7 @@ const TEXT={
     grow:['İLK OYUN...','...BİRAZ GELİŞTİRİNCE'],growSub:'HER OYUNDA DAHA GÜÇLÜ',
     gacha:['10\'LU DÖVME ÇEKİLİŞİ','DESTANSI ÇIKACAK MI?'],gachaEnd:['DESTANSI: ŞOK DALGASI!','31 DÖVMEDEN BİRİ'],
     bomb:['KALABALIK MI?','TEK DOKUNUŞ.'],bombEnd:'BOMBALAR · YILDIRIM · DONDURMA',
+    survive:['BU ÜÇGEN KAÇ DALGA DAYANIR?','TAHMİNİNİ YAZ'],wave:'{0}. DALGA',surviveEnd:['{0}. DALGADA DÜŞTÜ.','SEN DAHA İLERİ GİDEBİLİR MİSİN?'],
     end:['LAST VERTEX','GOOGLE PLAY\'DE ÜCRETSİZ'],
   },
   en:{
@@ -25,6 +26,7 @@ const TEXT={
     grow:['FIRST RUN...','...A FEW UPGRADES LATER'],growSub:'STRONGER EVERY RUN',
     gacha:['10x TATTOO PULL','WILL A MYTHIC DROP?'],gachaEnd:['MYTHIC: SHOCKWAVE!','ONE OF 31 TATTOOS'],
     bomb:['TOO MANY ENEMIES?','ONE TAP.'],bombEnd:'BOMBS · LIGHTNING · FREEZE',
+    survive:['HOW MANY WAVES CAN IT SURVIVE?','GUESS IN THE COMMENTS'],wave:'WAVE {0}',surviveEnd:['FELL AT WAVE {0}.','CAN YOU GO FURTHER?'],
     end:['LAST VERTEX','FREE ON GOOGLE PLAY'],
   },
 };
@@ -61,7 +63,7 @@ const VIRTUAL_CLOCK=`(()=>{
 
 // in-page helpers (strings: they run in the page)
 const PAGE_HELPERS=`
-  window.__deaths=0;window.__minH=1;window.__maxNear=0;
+  window.__realDeath=triggerDeath;window.__deaths=0;window.__minH=1;window.__maxNear=0;
   window.triggerDeath=()=>{__deaths++;hp=stats().maxHp;};          // safety only: it is counted and must stay 0
   window.__watch=()=>{if(state!==ST.PLAY)return;__minH=Math.min(__minH,hp/stats().maxHp);
     __maxNear=Math.max(__maxNear,enemies.filter(e=>e.hp>0&&e.y>GH*(LINE_FRAC-.05)).length);};
@@ -140,6 +142,28 @@ async function render(b,name,lang){
     await cap(T.bossWin,'','58%');await frames(40);
     await endCard();
   }
+  else if(name==='survive'){
+    // one real run from wave 31 to its real end: hard cuts between the moments, health never touched
+    await p.evaluate(()=>{startRun(false);waveNum=31;waveTimer=.01;});
+    await until('__onField()>=10',900);
+    await p.evaluate(()=>{textParticles=[];});
+    await cap(T.survive[0],T.survive[1]);
+    await frames(85,{25:()=>useActive('overdrive')});
+    const W=async()=>{const w=await p.evaluate(()=>waveNum);await cap(T.wave.replace('{0}',w),'','15%');};
+    await until('waveNum>=33&&__onField()>=10',4000);
+    await W();await frames(50);
+    await until('hp<stats().maxHp*.55',9000);
+    await W();await frames(50,{10:()=>__bomb('logic_bomb')});
+    info.deathsBefore=await p.evaluate(()=>__deaths);
+    await p.evaluate(()=>{window.triggerDeath=__realDeath;});
+    await until('hp<stats().maxHp*.22',9000);
+    await W();
+    let k=0;while(k<400&&await p.evaluate(()=>state===ST.PLAY)){await frame();k++;}
+    info.fellAt=await p.evaluate(()=>runWave);info.died=await p.evaluate(()=>state!==ST.PLAY);
+    await cap(null);await frames(30);
+    await cap(T.surviveEnd[0].replace('{0}',info.fellAt),T.surviveEnd[1],'40%');await frames(60);
+    await endCard();
+  }
   else if(name==='grow'){
     // part 1: a brand-new player (no upgrades, no tattoos, Tier 1 wave 1)
     await p.evaluate(()=>{window.__strong=JSON.parse(JSON.stringify(save));save.perm={};save.equipped=[];save.tier=1;save.coins=0;save.gems=0;startRun(false);});
@@ -199,7 +223,7 @@ async function render(b,name,lang){
   console.log(`wrote ${path.relative(root,file).replace(/\\/g,'/')} (${secs.toFixed(1)} s) ${JSON.stringify(info)}`);
 }
 
-const NAMES=['boss','grow','gacha','bomb'];
+const NAMES=['survive','boss','grow','gacha','bomb'];
 (async()=>{
   const a=process.argv[2]||'all',l=process.argv[3]||'tr';
   const names=a==='all'?NAMES:a.split(','),langs=l==='all'?Object.keys(TEXT):l.split(',');

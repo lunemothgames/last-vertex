@@ -2023,7 +2023,7 @@ function adsInit(){
       ci={canRequestAds:true};
     }
     adsPrivacy=ci.privacyOptionsRequirementStatus==='REQUIRED';
-    if(!ci.canRequestAds){adsWhy='canRequest=false st='+ci.status;return false;}
+    if(!ci.canRequestAds){adsWhy='canRequest=false st='+ci.status;statsNoConsent();return false;}
     adsWhy='init';
     await A.initialize();
     statsConsent=true;statsApply();
@@ -2171,6 +2171,8 @@ function goBackground(){
   if(state===ST.DEAD){deadTimer=Math.min(deadTimer,2);autoLeft=0;}   // AUTO RETRY countdown: starts again in full when the player is back
   if(state===ST.PLAY){
     if(!paused)paused=true;
+    // left the app in the middle of a run (otherwise such a run never shows in the stats)
+    track('run_away',{tier:runTier,wave:waveNum,secs:Math.round(runPlayT),run_no:LIFE().runs+1});
     save.midRun={wave:waveNum,hp,hpMax:stats().maxHp,tier:runTier,weekly:runWeekly,
       coins:runCoins,kills:runKills,dmgDealt:runDmgDealt,dmgTaken:runDmgTaken,dmgBy:runDmgBy,hitBy:runHitBy,st:runSt,
       playT:runPlayT,earned:runEarned,ts:Date.now()};
@@ -5105,6 +5107,8 @@ $('notifToggle').addEventListener('click',async()=>{
 const FA=()=>IS_APP&&window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.FirebaseAnalytics;
 const FC=()=>IS_APP&&window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.FirebaseCrashlytics;
 let statsConsent=false,statsOn=null,errSent=0;
+// events from the first seconds (before the consent answer) wait here, on the phone only; sent once consent is given, dropped if not
+let statsQ=[],statsWait=true;
 function statsApply(){
   const on=statsConsent&&save.settings.stats!==false;
   if(on===statsOn)return;statsOn=on;
@@ -5113,9 +5117,11 @@ function statsApply(){
     if(on)setTimeout(trackProps,0);
     if(FC())FC().setEnabled({enabled:on}).catch(()=>{});
   }catch(e){}
+  if(on){statsWait=false;const q=statsQ;statsQ=[];setTimeout(()=>q.forEach(e=>track(e[0],e[1])),50);}
 }
+function statsNoConsent(){statsWait=false;statsQ=[];}
 function track(name,params){
-  if(!statsOn)return;
+  if(!statsOn){if(statsWait&&IS_APP&&save.settings.stats!==false&&statsQ.length<60)statsQ.push([name,params]);return;}
   const A=FA();if(!A)return;
   try{A.logEvent({name,params}).catch(()=>{});}catch(e){}
 }
@@ -5232,7 +5238,7 @@ window.addEventListener('popstate',()=>{
 })();
 // a speed saved at the old max (before it followed purchases) means "max"
 if(save.settings.speed&&save.settings.speed>=permVal('gameSpeed')-.15)delete save.settings.speed;
-applyLang();applyFx();achCheck();clearNotifs();statsApply();setTimeout(adPreload,4000);
+applyLang();applyFx();achCheck();clearNotifs();statsApply();setTimeout(adPreload,LIFE().runs===0?0:4000);   // new player: the consent form comes at once (over the splash), not in the middle of the first run
 withTimeout(syncServerTime(),2500).then(()=>{
   clockReady=true;refreshQuests();checkAway(bootLastSeen);cloudSync(false);renderDailyDot();setTimeout(maybeDaily,900);
   if(save.midRun&&Date.now()-save.midRun.ts<86400000){

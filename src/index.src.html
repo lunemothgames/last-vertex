@@ -2296,9 +2296,11 @@ function spawnWave(){
   waveSpawnTimer=0;
   // seed: a small initial group, queued above the entry line so they arrive one after another
   const ew=effWave(),initCount=Math.min(3+Math.floor(ew/8),8);
+  // wave 1: the seed starts just above the range line, so the first shot comes in ~2 s instead of ~16 s of empty screen (2026-12-16)
+  const y0=waveNum===1?Math.max(spawnY(GW*.05),stats().rangeY-GH*.07):null;
   for(let i=0;i<initCount;i++){
     const type=pickType(ew),sz=GW*ENEMY_TYPES[type].sz,m=sz+GW*.05;
-    makeEnemy(type,m+Math.random()*(GW-2*m),spawnY(sz)-i*(GH*.07+Math.random()*GH*.04),false);
+    makeEnemy(type,m+Math.random()*(GW-2*m),(y0===null?spawnY(sz):y0-sz)-i*(GH*.07+Math.random()*GH*.04),false);
   }
   let bossKind=null;
   if(boss){
@@ -4929,6 +4931,8 @@ $('dyClose').addEventListener('click',()=>{snd('click');$('dailyUI').classList.r
 // Patch notes and announcements, newest first. A new message = a new entry at the top with a new id; it shows a red dot
 // until the player opens the inbox. Every line is one bullet point (translated on its own).
 const INBOX=[
+  {id:'0.8.0',date:'2026-12-16',name:'UPDATE 0.8.0',lines:[
+    {text:'Runs start faster: the first enemies of a run now come in close to your range, so your triangle starts shooting at once.'}]},
   {id:'0.7.9',date:'2026-11-29',name:'UPDATE 0.7.9',lines:[
     {text:'MENDER heals less (3% of health instead of 5%), heals from several MENDERs no longer stack, and it never heals bosses: a group of them could heal faster than you could deal damage.'}]},
   {id:'0.7.7',date:'2026-11-14',name:'UPDATE 0.7.7',lines:[
@@ -5150,7 +5154,7 @@ $('statsToggle').addEventListener('click',()=>{
 // ── FEEDBACK (Google Form) ───────────────────────────────────────────────────
 // form: the form's address. infoEntry: id of the form's "game info" question (entry.123…) so it is pre-filled.
 // Both come from the form's "Get pre-filled link". Empty form = the button says it is coming soon.
-const GAME_VERSION='0.7.9';
+const GAME_VERSION='0.8.0';
 const FEEDBACK={form:'https://docs.google.com/forms/d/e/1FAIpQLScfPJe5KIe60iQrgL_XiJCzRnUz61sVs7-EteRIBa0mTPPD7A/viewform',infoEntry:'entry.1154642170'};
 function gameInfo(){
   const ua=navigator.userAgent,dev=(ua.match(/Android[^;)]*;\s*([^;)]+)/)||[])[1]||(/iPhone|iPad/.test(ua)?'iOS':'desktop');

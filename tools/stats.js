@@ -114,7 +114,7 @@ function report(args){
   if(!days.length){console.log('No downloaded days'+(files.length?' in that range':'')+'. Run: npm run stats');return;}
   const ignF=path.join(DATA,'ignore.txt'),ign=!opt.all&&fs.existsSync(ignF)?fs.readFileSync(ignF,'utf8').split(/\r?\n/).map(s=>s.replace(/#.*/,'').trim()).filter(Boolean):[];
   let E=[];for(const d of days)for(const r of JSON.parse(fs.readFileSync(path.join(EV,d+'.json'),'utf8')).rows)E.push(r);
-  const ignored=new Set(E.filter(r=>ign.some(i=>r.u.startsWith(i))).map(r=>r.u));
+  const ignored=new Set(E.filter(r=>ign.some(i=>i.startsWith('model:')?r.m===i.slice(6):r.u.startsWith(i))).map(r=>r.u));   // model:X = every device of that model (Google's review devices)
   E=E.filter(r=>!ignored.has(r.u)&&(!opt.ver||r.v===opt.ver)).sort((a,b)=>a.t-b.t);
   if(!E.length){console.log('No events left after the filters.');return;}
   const t0=Math.min(...E.map(r=>r.t)),tEnd=Math.max(...E.map(r=>r.t));
@@ -129,7 +129,7 @@ function report(args){
   const users=[...U.values()],fresh=users.filter(u=>u.fresh),runs=E.filter(r=>r.n==='run_end'),ev=n=>E.filter(r=>r.n===n);
   OUT=[];
   say('LAST VERTEX · REAL PLAYERS · '+dayStr(t0)+' .. '+dayStr(tEnd)+(opt.ver?' · version '+opt.ver:'')+' · made '+new Date().toLocaleString('sv').slice(0,16));
-  say(`players ${users.length} (installed in this window ${fresh.length}) · events ${E.length} · runs ${runs.length}`+(ignored.size?` · left out ${ignored.size} own phone(s) (ignore.txt)`:''));
+  say(`players ${users.length} (installed in this window ${fresh.length}) · events ${E.length} · runs ${runs.length}`+(ignored.size?` · left out ${ignored.size} own phone(s) / review devices (ignore.txt)`:''));
   say('versions (players): '+count(users,u=>u.v).map(([k,n])=>k+' '+n).join(', '));
   say('countries: '+count(users,u=>u.c).slice(0,12).map(([k,n])=>k+' '+n).join(', '));
   say('small numbers: under ~30 players a share can swing by 10-20 points from one person; each row shows its n');

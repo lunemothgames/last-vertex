@@ -28,14 +28,15 @@ for(const sec of md.split(/^## /m).slice(1)){
     const now=await call('list',E+'/listings',{headers:H});
     for(const l of now.listings||[]){
       const shots=await call('images',`${E}/listings/${l.language}/phoneScreenshots`,{headers:H});
-      console.log('on Play:',l.language,'|',l.title,'|',(shots.images||[]).length,'phone screenshots');
+      console.log('on Play:',l.language,'|',l.title,'|',(shots.images||[]).length,'phone screenshots','| video',l.video||'none');
     }
     const have=new Set((now.listings||[]).map(l=>l.language));
+    const vid=Object.fromEntries((now.listings||[]).map(l=>[l.language,l.video]));   // PUT replaces the whole listing: keep the promo video set by hand in Play Console
     if(!push){await fetch(E,{method:'DELETE',headers:H});return;}
     for(const [name,[codes,dir]] of Object.entries(LANGS)){
       const files=fs.readdirSync(path.join(root,'store','screenshots',dir)).filter(f=>/\.png$/.test(f)).sort();
       for(const code of codes.filter(c=>have.has(c)||addNew)){
-        await call('text '+code,`${E}/listings/${code}`,{method:'PUT',headers:J,body:JSON.stringify({language:code,...texts[name]})});
+        await call('text '+code,`${E}/listings/${code}`,{method:'PUT',headers:J,body:JSON.stringify({language:code,...texts[name],...(vid[code]?{video:vid[code]}:{})})});
         await call('clear shots '+code,`${E}/listings/${code}/phoneScreenshots`,{method:'DELETE',headers:H});
         for(const f of files)await call('shot '+f,`https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/${pkg}/edits/${edit.id}/listings/${code}/phoneScreenshots?uploadType=media`,{method:'POST',headers:{...H,'content-type':'image/png'},body:fs.readFileSync(path.join(root,'store','screenshots',dir,f))});
         await call('clear graphic '+code,`${E}/listings/${code}/featureGraphic`,{method:'DELETE',headers:H});

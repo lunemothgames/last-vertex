@@ -1,16 +1,17 @@
 // Renders the Google Play store art into store/: captioned phone screenshots (1080x1920) per language,
 // feature graphic (1024x500), hi-res icon (512).
 // Usage:  npm i (once)  →  npm run build  →  node tools/make-store-art.js [en|tr|es|pt …]   (no language = all four)
+//         node tools/make-store-art.js hero [lang …]   = only screenshots 1 and 2 (tools/store-hero.js)
 // Browser: Edge by default, or set CHROME_PATH. Captions: tools/store-text.js.
 const fs=require('fs'),path=require('path'),os=require('os');
 const puppeteer=require('puppeteer-core');
-const TEXT=require('./store-text');
+const TEXT=require('./store-text'),{heroShot,composeHero}=require('./store-hero');
 const root=path.join(__dirname,'..'),out=path.join(root,'store');
 const BROWSER=process.env.CHROME_PATH||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const GAME='file:///'+path.join(root,'index.html').replace(/\\/g,'/');
 const RAW=fs.mkdtempSync(path.join(os.tmpdir(),'lv-store-'));   // uncaptioned game shots
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const LANGS=process.argv.slice(2).length?process.argv.slice(2):Object.keys(TEXT);
+const ONLY_HERO=process.argv.includes('hero'),ARGL=process.argv.slice(2).filter(a=>a!=='hero'),LANGS=ARGL.length?ARGL:Object.keys(TEXT);
 // the game's own @font-face rules (fonts are inlined by the build), reused for the captions
 const FONT_CSS=(fs.readFileSync(path.join(root,'index.html'),'utf8').match(/@font-face\{[^}]+\}/g)||[]).join('\n');
 const HINTS={menu:1,start:1,breach:1,drops:1,hud:1,shop:1,tattoo:1,quests:1,tier:1,target:1,active:1};
@@ -97,9 +98,14 @@ const THEME_FAN=['amber','green','pink'];   // left, centre, right on the themes
   const ORDER=['run','boss','gacha','tattoo','shop','weekly','themes'];
   for(const lang of LANGS){
     if(!TEXT[lang]){console.log('no captions for '+lang+' in tools/store-text.js, skipped');continue;}
-    await gameShots(lang);
-    const dir=path.join(out,'screenshots',lang);fs.rmSync(dir,{recursive:true,force:true});fs.mkdirSync(dir,{recursive:true});
+    const dir=path.join(out,'screenshots',lang);
+    if(!ONLY_HERO){await gameShots(lang);fs.rmSync(dir,{recursive:true,force:true});}
+    fs.mkdirSync(dir,{recursive:true});
+    for(const [i,k] of ['run','boss'].entries()){const f=path.join(dir,`${i+1}-${k}.png`);
+      await composeHero(b,k,TEXT[lang].hero[k],await heroShot(b,GAME,k,RAW,lang),f,FONT_CSS);console.log('wrote '+path.relative(root,f).replace(/\\/g,'/'));}
+    if(ONLY_HERO)continue;
     for(const [i,k] of ORDER.entries()){
+      if(k==='run'||k==='boss')continue;   // made above
       const body=k==='themes'
         ?`<img class="fan l" src="${img(raw('menu-'+THEME_FAN[0]))}"><img class="fan r" src="${img(raw('menu-'+THEME_FAN[2]))}"><img class="fan c" src="${img(raw('menu-'+THEME_FAN[1]))}">`
         :`<img class="f" src="${img(raw(k))}">`;
@@ -107,6 +113,7 @@ const THEME_FAN=['amber','green','pink'];   // left, centre, right on the themes
     }
   }
 
+  if(ONLY_HERO){await b.close();fs.rmSync(RAW,{recursive:true,force:true});return;}
   // hi-res icon (Play wants 512x512 PNG)
   fs.copyFileSync(path.join(root,'icons','icon-512.png'),path.join(out,'icon-512.png'));console.log('wrote store/icon-512.png');
 
